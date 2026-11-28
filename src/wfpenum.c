@@ -1,9 +1,12 @@
 /*
- * wfpenum [filters|sublayers|all]
+ * wfpenum [filters|sublayers|all] [skip] [max]
  *
  * Enumerate Windows Filtering Platform filters and sublayers.  Filter
  * names, actions and weights make it easy to spot third-party firewalls,
  * EDR network hooks and the rules an implant would need to blend in with.
+ *
+ * `skip` pages through the listing (the first N entries are counted but not
+ * printed) and `max` caps the printed entries per section (default 400).
  */
 #include "beacon.h"
 #include "bofdefs.h"
@@ -61,13 +64,13 @@ static void wide_str(const wchar_t *src, char *dst, int dstsz)
     else dst[0] = 0;
 }
 
-static void enum_filters(HANDLE engine)
+static void enum_filters(HANDLE engine, int skip, int max)
 {
     HANDLE eh = NULL;
     FWPM_FILTER0 **entries = NULL;
     UINT32 n = 0, i;
     DWORD rc;
-    int shown = 0;
+    int seen = 0, shown = 0;
 
     rc = FWPUCLNT$FwpmFilterCreateEnumHandle0(engine, NULL, &eh);
     if (rc != 0 || !eh) {
@@ -87,6 +90,9 @@ static void enum_filters(HANDLE engine)
             FWPM_FILTER0 *f = entries[i];
             char name[256], desc[256], layer[64], sublayer[64], weight[32];
 
+            if (seen++ < skip) continue;
+            if (shown >= max) break;
+
             wide_str(f->displayData.name, name, sizeof(name));
             wide_str(f->displayData.description, desc, sizeof(desc));
             guid_str(&f->layerKey, layer);
@@ -103,26 +109,28 @@ static void enum_filters(HANDLE engine)
                 BeaconPrintf(CALLBACK_OUTPUT, "    desc : %s\n", desc);
 
             shown++;
-            if (shown >= 400) {
-                BeaconPrintf(CALLBACK_OUTPUT, "  ... truncated\n");
-                break;
-            }
         }
         FWPUCLNT$FwpmFreeMemory0((void **)&entries);
-        if (shown >= 400) break;
+        if (shown >= max) break;
     }
 
     FWPUCLNT$FwpmFilterDestroyEnumHandle0(engine, eh);
-    BeaconPrintf(CALLBACK_OUTPUT, "  %d filter(s)\n\n", shown);
+    BeaconPrintf(CALLBACK_OUTPUT, "  %d filter(s) shown (skip %d)\n",
+                 shown, skip);
+    if (shown >= max)
+        BeaconPrintf(CALLBACK_OUTPUT,
+                     "  ... output cap %d reached; re-run with skip %d to page\n",
+                     max, skip + shown);
+    BeaconPrintf(CALLBACK_OUTPUT, "\n");
 }
 
-static void enum_sublayers(HANDLE engine)
+static void enum_sublayers(HANDLE engine, int skip, int max)
 {
     HANDLE eh = NULL;
     FWPM_SUBLAYER0 **entries = NULL;
     UINT32 n = 0, i;
     DWORD rc;
-    int shown = 0;
+    int seen = 0, shown = 0;
 
     rc = FWPUCLNT$FwpmSubLayerCreateEnumHandle0(engine, NULL, &eh);
     if (rc != 0 || !eh) {
@@ -142,6 +150,9 @@ static void enum_sublayers(HANDLE engine)
             FWPM_SUBLAYER0 *s = entries[i];
             char name[256], key[64];
 
+            if (seen++ < skip) continue;
+            if (shown >= max) break;
+
             wide_str(s->displayData.name, name, sizeof(name));
             guid_str(&s->subLayerKey, key);
             BeaconPrintf(CALLBACK_OUTPUT, "  %s  weight=%u  %s\n",
@@ -149,18 +160,26 @@ static void enum_sublayers(HANDLE engine)
             shown++;
         }
         FWPUCLNT$FwpmFreeMemory0((void **)&entries);
+        if (shown >= max) break;
     }
 
     FWPUCLNT$FwpmSubLayerDestroyEnumHandle0(engine, eh);
-    BeaconPrintf(CALLBACK_OUTPUT, "  %d sublayer(s)\n\n", shown);
+    BeaconPrintf(CALLBACK_OUTPUT, "  %d sublayer(s) shown (skip %d)\n",
+                 shown, skip);
+    if (shown >= max)
+        BeaconPrintf(CALLBACK_OUTPUT,
+                     "  ... output cap %d reached; re-run with skip %d to page\n",
+                     max, skip + shown);
+    BeaconPrintf(CALLBACK_OUTPUT, "\n");
 }
 
 void go(char *args, int alen)
 {
     datap parser;
-    char *op = "", opbuf[32];
-    int len;
+    char *op = "", opbuf[32], *skiparg = "", *maxarg = "";
+    int len, slen = 0, mlen = 0;
     int filters = 1, sublayers = 1;
+    int skip = 0, max = 400;
     HANDLE engine = NULL;
     FWPM_SESSION0 session;
     DWORD rc;
@@ -170,14 +189,22 @@ void go(char *args, int alen)
         op = BeaconDataExtract(&parser, &len);
         if (op) bof_strncpy(opbuf, op, sizeof(opbuf)); else opbuf[0] = 0;
         op = opbuf;
+        skiparg = BeaconDataExtract(&parser, &slen);
+        maxarg = BeaconDataExtract(&parser, &mlen);
     }
+
+    if (skiparg && skiparg[0]) skip = bof_atoi(skiparg);
+    if (skip < 0 || skip > 100000) skip = 0;
+    if (maxarg && maxarg[0]) max = bof_atoi(maxarg);
+    if (max <= 0) max = 400;
+    if (max > 2000) max = 2000;
 
     if (op[0] && bof_stricmp(op, "all") != 0) {
         filters   = bof_stricmp(op, "filters") == 0 || bof_stricmp(op, "filter") == 0;
         sublayers = bof_stricmp(op, "sublayers") == 0 || bof_stricmp(op, "sublayer") == 0;
         if (!filters && !sublayers) {
             BeaconPrintf(CALLBACK_ERROR,
-                         "usage: wfpenum [filters|sublayers|all]\n");
+                         "usage: wfpenum [filters|sublayers|all] [skip] [max]\n");
             return;
         }
     }
@@ -194,8 +221,8 @@ void go(char *args, int alen)
         return;
     }
 
-    if (filters)   enum_filters(engine);
-    if (sublayers) enum_sublayers(engine);
+    if (filters)   enum_filters(engine, skip, max);
+    if (sublayers) enum_sublayers(engine, skip, max);
 
     FWPUCLNT$FwpmEngineClose0(engine);
 }

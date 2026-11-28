@@ -10,7 +10,7 @@ it.
   tool is still better for the full feature set.
 - **Upstream** — a separate, substantial project (license, size, or technique).
 
-Summary: **160 native**, **41 partially native**, **84 upstream-only** (285 rows).
+Summary: **163 native**, **41 partially native**, **81 upstream-only** (285 rows).
 
 > Commands are shown with their `bof-` prefix. See `README.md` for arguments.
 >
@@ -20,7 +20,7 @@ Summary: **160 native**, **41 partially native**, **84 upstream-only** (285 rows
 > `AddExclusion` and `DelExclusion`; `bof-svc-create`, `bof-sc-config`,
 > `bof-sc-start` and `bof-sc-stop` cover `SCCreate`, `SCConfig`, `SCStart`
 > and `SCStop`). The native row count below therefore is not the same as the
-> number of compiled objects (170 objects, 201 registered commands).
+> number of compiled objects (246 objects, 278 registered commands).
 
 ## 🔍 Reconnaissance & Situational Awareness
 
@@ -92,7 +92,7 @@ Summary: **160 native**, **41 partially native**, **84 upstream-only** (285 rows
 | `ReconAD` | Upstream | outflanknl/C2-Tool-Collection |
 | `netuser [user]` | Native | `bof-netuser` |
 | `regsession` | Native | `bof-regsession` |
-| `FindObjects` | Native | `bof-findmodule` |
+| `FindObjects` | Native | `bof-findobjects` (named mutants/events/semaphores/modules) + `bof-findmodule` |
 | `AddMachineAccount` | Native | `bof-addmachineaccount` |
 | `LDAP-Bof-Collection` | Native (partial) | `bof-ldapsearch (generic)` |
 | `PhantomLDAP` | Upstream | `sp4r1ng/PhantomLDAP` |
@@ -134,7 +134,7 @@ Summary: **160 native**, **41 partially native**, **84 upstream-only** (285 rows
 | `chryzsh/redteam-bofs` | Upstream | `chryzsh/redteam-bofs` |
 | `ChromeKatz` | Upstream | see bofs.md entry |
 | `EdgeDumper` | Upstream | `AlexLinov/Edge-Dumper` |
-| `chrome-abe-decryption-bof` | Native (partial) | `bof-chromecreds-abe` (v10/v11 DPAPI, v20 APPB; ABE-protected entries reported) |
+| `chrome-abe-decryption-bof` | Native | `bof-dpapi-chrome-v20` (IElevator APPB unwrap + v20 AES-GCM) + `bof-chromecreds-abe` |
 | `firefoxdump` | Upstream | `mrrobot1o1/firefoxdump` |
 | `teams-cookies-bof` | Upstream | `TierZeroSecurity/...` |
 | `Cookie-Monster-BOF` | Upstream | `KingOfTheNOPs/cookie-monster` |
@@ -152,7 +152,7 @@ Summary: **160 native**, **41 partially native**, **84 upstream-only** (285 rows
 | `get_azure_token` | Upstream | trustedsec/CS-Remote-OPs-BOF |
 | `BAADTokenBroker` | Upstream | `temp43487580/...` |
 | `dpapiblobdec` | Native | `bof-dpapiblobdec` (hex DPAPI blob) |
-| `chromecreds` | Native (partial) | `bof-chromecreds` (legacy DPAPI) + `bof-chromecreds-abe` (AES-GCM/app-bound) |
+| `chromecreds` | Native | `bof-chromecreds` (legacy DPAPI) + `bof-chromecreds-abe` + `bof-dpapi-chrome-v20` (v20) |
 | `recentfiles` | Native (partial) | `bof-recentfiles` (Recent LNKs, CFB jump-list LNK streams and DestList paths; IDList-only targets unresolved) |
 | `sshagentkeys` | Native (partial) | `bof-sshagentkeys` (public identities only; agent never exposes private keys) |
 | `vaultdump` | Native (partial) | `bof-vaultdump` (metadata) + `bof-vaultdump-full` (authenticators) |
@@ -165,7 +165,7 @@ Summary: **160 native**, **41 partially native**, **84 upstream-only** (285 rows
 | `nanorobeus` | Upstream | `wavvs/nanorobeus` |
 | `Kerberoast` | Native (partial) | `bof-kerberoast` (enumerates targets) + `bof-spnroast` (requests tickets with the current TGT) |
 | `BofRoast` | Upstream | `cube0x0/BofRoast` |
-| `tgtdelegation` | Upstream | `connormcgarr/tgtdelegation` |
+| `tgtdelegation` | Native | `bof-tgtdeleg` (SSPI delegation + KRB-CRED submit) |
 | `Klist` | Native | `bof-klist` |
 | `KerbHash` | Native | `bof-kerbhash` |
 | `SprayAD` | Upstream | outflanknl/C2-Tool-Collection |
@@ -194,7 +194,7 @@ Summary: **160 native**, **41 partially native**, **84 upstream-only** (285 rows
 
 | Catalog BOF | Status | This kit / upstream |
 |---|---|---|
-| `PrivKit` | Upstream | `mertdas/PrivKit` |
+| `PrivKit` | Native (partial) | `bof-privkit` (token/UAC/autologon/unquoted-path triage; not the full PrivKit feature set) |
 | `UAC-BOF-Bonanza` | Native (partial) | `bof-uacbypass` (HKCU ms-settings fodhelper/computerdefaults) |
 | `SigmaPotato-BOF` | Upstream | `m4rvxpn/SigmaPotato-BOF` |
 | `PrintSpoofer-BOF` | Native (partial) | `bof-printspoofer` (SpoolSS coercion + pipe impersonation) |
@@ -202,7 +202,7 @@ Summary: **160 native**, **41 partially native**, **84 upstream-only** (285 rows
 | `EnableEFS` | Native | `bof-enableefs` |
 | `MS16-032-BOF` | Upstream | `curtishoughton/...` |
 | `get_priv` | Native | `bof-tokenpriv` |
-| `WdToggle` | Upstream | outflanknl/C2-Tool-Collection |
+| `WdToggle` | Native | `bof-wdtoggle` (`MSFT_MpPreference::Set`, optional timed re-enable) |
 | `Lapsdump` | Native | `bof-lapsdump` |
 | `PetitPotam` | Upstream | outflanknl/C2-Tool-Collection |
 | `Ada-PoisonKiller-BOF` | Upstream | `JohnRyk/...` |
@@ -376,3 +376,133 @@ Summary: **160 native**, **41 partially native**, **84 upstream-only** (285 rows
 | `Set-Password-Auth-BOF` | Upstream | `0xGunrunner/...` |
 | `add-rbcd-bof-fix` | Native | `bof-rbcd` (`msDS-AllowedToActOnBehalfOfOtherIdentity`) |
 | `OSEP-ENUM` | Native (partial) | `bof-ldapsearch (generic)` |
+
+## 🧩 Additional native BOFs (not catalog rows)
+
+These commands extend the kit beyond the 285-row `bofs.md` catalog and are
+counted in the 246 objects / 278 registered commands, not in the row summary.
+
+| Command | Notes |
+|---|---|
+| `bof-installedpatches` | HotFix/CBS/Uninstall KB inventory from the registry |
+| `bof-namedpipeserver` | Pipe DACLs as SDDL with permissive-ACE flags |
+| `bof-envvarhunt` | Credential-ish environment variables across process PEBs (redacted by default) |
+| `bof-tokenlist` | Unique process-token user/integrity/session combinations |
+| `bof-icmpscan` | ICMP echo sweep of an IP, CIDR or range via `IcmpSendEcho` |
+| `bof-rpcmap` | Remote endpoint-mapper dump via `RpcMgmtEpEltInq*` |
+| `bof-dfscoerce` | MS-DFSNM `NetrDfsRemoveStdRoot` coercion with an embedded NDR stub |
+| `bof-porthunt` | Multi-target TCP sweep from a host file |
+| `bof-ptt` | Submit a KRB-CRED or AP-REQ to a logon session |
+| `bof-credphish` | Native credential dialog capture (interactive session only) |
+| `bof-serviceperms` | Writable service binaries/dirs and `SERVICE_CHANGE_CONFIG` rights |
+| `bof-unquotedpaths` | Per-gap writable-directory check for unquoted service paths |
+| `bof-tokenimpersonate` | Duplicate/impersonate a process token and optionally spawn as it |
+| `bof-namedpipeimpersonate` | Wait for a pipe client and impersonate its token |
+| `bof-pplkill` | Protection reporting plus non-PPL termination; refuses BYOVD |
+| `bof-patchntdll` | Restore hooked syscall stubs from the clean on-disk ntdll |
+| `bof-evtxpatch` | `wevtsvc.dll` detection plus a confirmed single-byte guided patch |
+| `bof-bitsjob` | BITS job with `SetNotifyCmdLine`, or cancel matching jobs |
+| `bof-netshpersistence` | netsh helper DLL registration under `HKLM\SOFTWARE\Microsoft\NetSh` |
+| `bof-appinit` | `AppInit_DLLs` add/remove with the loader switches |
+| `bof-pebwalk` | PEB image/cmdline/environment/modules for a target process |
+| `bof-pipeexec` | Impersonate a pipe client and run a command with its token |
+| `bof-syscallstub` | Resolve SSNs and emit or install direct syscall stubs |
+| `bof-heapwalk` | Default/private heap walk plus ASCII/UTF-16 string extraction (`pid 0` = current process) |
+| `bof-heapsniff` | Glob scan of heap strings for credentials, URLs and tokens, with a default pattern set |
+| `bof-threadlist` | Threads with start address, state, TEB, owning module and base priority |
+| `bof-vamap` | Virtual-address map with `rwx`/`image`/`mapped`/`private` filters and protection decoding |
+| `bof-stacktrace` | Remote-thread stack walk through dbghelp with module and symbol naming |
+| `bof-pebdump` | Alias of `bof-pebwalk`; image, command line, environment, modules and `flags` |
+| `bof-lsaplugins` | LSA authentication/notification packages and lsass module inventory |
+| `bof-secpackages` | SSPI security packages with capability and comment fields |
+| `bof-cbtables` | User-mode hook surface: WNDPROC owner modules, `AppInit_DLLs` and hook-like modules. Does not read kernel callback chains |
+| `bof-sysinfodump` | Low-level `NtQuerySystemInformation` sweep: basic, processor, performance, time, kernel modules and Win32 info |
+| `bof-objectdir` | Recursive NT object-manager namespace walk with type names |
+| `bof-kernelobjects` | Kernel object counts grouped by type |
+| `bof-minifilterenum` | Live minifilters with altitudes and attached volumes; complements `bof-filterdrivers` |
+| `bof-callbackenum` | `\Callback` object-manager entries plus callback-relevant security drivers; no kernel memory reads |
+| `bof-etwenum` | ETW sessions, provider GUIDs, enable levels and flags via `QueryAllTracesW`/`EnumerateTraceGuids` |
+| `bof-wdstatus` | Defender service, protection, ASR, signature age and exclusion status |
+| `bof-amsilist` | AMSI providers and AMSI/AV modules in the current process |
+| `bof-ppllist` | Protected processes with `PS_PROTECTION` type, audit and signer bits; complements `bof-pplkill` |
+| `bof-shimdb` | Installed shim databases, custom shims and per-app layers; SDB binaries are inventoried, not parsed |
+| `bof-bamdump` | BAM/DAM per-user execution history from the registry |
+| `bof-amcachehunt` | Amcache.hve inventory, file hashes and timestamps; live hive or offline path |
+| `bof-prefetchlist` | Prefetch parsing (v17/23/26/30/31) with MAM/XPRESS-Huffman decompression |
+| `bof-syscachehive` | ShimCache/AppCompatCache parser for the live or an offline SYSTEM hive |
+| `bof-wpadcheck` | Proxy/WPAD configuration plus URL resolution through `WinHttpGetProxyForUrl` |
+| `bof-dnscache` | DNS client cache count, interface policy and resolver configuration |
+| `bof-iptables` | WFP filters with IP/port conditions, actions and callouts; complements `bof-wfpenum` |
+| `bof-wifiprofiles` | Remembered wireless profiles and authentication/cipher metadata |
+| `bof-arpspoofcheck` | ARP cache and gateway poisoning indicators (duplicate MACs, gateway drift) |
+| `bof-dclist` | Domain controllers and trusted-domain DC discovery over LDAP/NetAPI |
+| `bof-oumap` | OU tree with GPO links, block-inheritance and enforcement state |
+| `bof-aclsweep` | AD objects where a named principal holds dangerous or write rights |
+| `bof-msadmcs` | `msDFSR` and `msSFU30` attributes; `msSFU30Password` is redacted |
+| `bof-serviceprincipalmap` | SPNs mapped to accounts/hosts with password age |
+| `bof-domainpolicycheck` | Default Domain and Default DC policy `GptTmpl.inf` parsed from SYSVOL |
+| `bof-sidhist` | `sIDHistory` audit with foreign-domain and high-value RID flags |
+| `bof-adminsdcheck` | `adminCount=1` DACLs compared with the AdminSDHolder template |
+| `bof-detecthooks` | Compare live module exports against the on-disk image and resolve branch targets outside the module |
+| `bof-consolehist` | PowerShell PSReadLine history for every profile plus Win+R RunMRU |
+| `bof-installedapps` | Installed applications from the 64/32-bit Uninstall keys (no WMI) |
+| `bof-shadowstack-check` | CET user-mode shadow-stack mitigation state for the current process |
+| `bof-clipboard-monitor` | Bounded clipboard polling for new text over a time window |
+| `bof-rdphijack` | WTS session table plus `WinStationConnectW` session hijack (SYSTEM) |
+| `bof-sam-ntload` | Mount an offline hive with `NtLoadKey`, dump values, then `NtUnloadKey` |
+| `bof-elevate-trusted` | Launch a process with the TrustedInstaller service token |
+| `bof-stomp-pe` | Zero a loaded module's DOS/PE header to defeat header-walking scanners |
+| `bof-parentless` | Spawn with a disposable parent and orphan the payload |
+| `bof-startup-lnk` | Write a Startup-folder shortcut for per-user or all-users logon persistence |
+| `bof-delegationcheck` | Enumerate unconstrained, constrained, protocol-transition and RBCD delegation objects |
+| `bof-tokenvault` | Pagefile-backed token store that survives across BOF calls (`store/list/use/exec/drop/clear`) |
+
+### Third-batch requests deferred or covered elsewhere
+
+These capabilities were proposed but not compiled as new objects, either
+because an existing command already covers them or because a native
+single-object implementation would be unsafe or misleading:
+
+- **Already in the kit** — `unquotedpaths`, `recentfiles`, `vssenum`,
+  `smbexec`, `dcomexec`, `nbtscan-fast`/`nbtscan`, `tgtdeleg`,
+  `dpapi-chrome-v20`, `sshagentkeys`, `chromecreds-abe`, `vaultdump-full`,
+  `selfdelete`, `threadhide`, `handlestrip`, `wmisubscription`, `ghost-task`,
+  `printmonitor`, `earlybird`, `injectthread`, `shadowcred`, `rbcd`,
+  `adcs-enum`, `netsh-helper`/`netshpersistence`, `appinit-dlls`/`appinit`,
+  `regpersist`/`runkey`+`ifeo`, `edr-identify`/`edrrecon` and
+  `inlinewhispers2`/`syscallstub`.
+- **`chisel-proxy`** — a full SOCKS/HTTP tunnel needs a long-lived relay and
+  protocol state that do not fit a blocking BOF; use an external proxy.
+- **`inline-assembly` / `dotnet-exec`** — CLR hosting and AMSI bypass are a
+  multi-file project with known detection surface; covered upstream.
+- **`ghostkatz-inline`** — an in-memory LSASS parser is large and fragile;
+  `bof-procdump` plus an offline parser is the supported path.
+- **`hollow` / `dll-inject` / `spawn`** — process hollowing and reflective
+  loaders need a full PE loader; kept upstream rather than half-implemented.
+- **`godpotato` / `scmbypass` / `trustedpath-uac` / `ppldump` /
+  `silencesysmon` / `patch-edr-callbacks` / `servicemove` / `kdstab`** — each
+  depends on a specific unpatched primitive or on kernel/EDR internals and is
+  better tracked as its own upstream project.
+
+### Third-batch architecture notes
+
+- **OPSEC tier metadata** — AxScript commands expose no per-command OPSEC tier
+  API in this Adaptix build, so tiers are documented in each source header
+  rather than enforced in the `.axs`.
+- **`src/` split** — sources intentionally remain flat in `src/`; the Makefile
+  maps `src/<name>.c` to `_bin/<name>.x64.o` one-to-one.
+- **Inline-syscall build pattern** — `bof-syscallstub` already resolves SSNs and
+  emits or installs stubs at runtime; a compile-time inline-syscall build is
+  left as a future pattern instead of a second set of objects.
+
+### Requests covered by an existing command
+
+Two requested capabilities were not added because an existing command already
+implements them:
+
+- **`bof-jumplistparse`** — `bof-recentfiles` already parses the
+  `AutomaticDestinations`/`CustomDestinations` CFB jump lists, their `DestList`
+  streams and the embedded LNK target paths.
+- **`bof-netbiosnames`** — `bof-nbtscan` already sends raw UDP/137 NBSTAT
+  queries and reports unique and group names. NBSTAT does not return a MAC
+  address, so a separate command would only duplicate it.

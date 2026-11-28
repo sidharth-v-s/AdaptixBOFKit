@@ -588,6 +588,85 @@ static inline const char *bof_regtype(DWORD t)
     return "REG_UNKNOWN";
 }
 
+/* 1 when the current token is elevated, 0 when not, -1 on query failure. */
+static inline int bof_is_elevated(void)
+{
+    HANDLE tok = NULL;
+    TOKEN_ELEVATION elev;
+    DWORD got = 0;
+    int rc = -1;
+
+    if (ADVAPI32$OpenProcessToken(KERNEL32$GetCurrentProcess(), TOKEN_QUERY, &tok)) {
+        bof_memzero(&elev, sizeof(elev));
+        if (ADVAPI32$GetTokenInformation(tok, TokenElevation, &elev,
+                                         sizeof(elev), &got))
+            rc = elev.TokenIsElevated ? 1 : 0;
+        KERNEL32$CloseHandle(tok);
+    }
+    return rc;
+}
+
+/* Resolve a PID to its image name through NtQuerySystemInformation.
+ * Returns 0 on success, -1 when the PID is not found. */
+static inline int bof_pid_to_name(DWORD pid, char *out, int outsz)
+{
+    typedef struct {
+        ULONG NextEntryOffset;
+        ULONG NumberOfThreads;
+        LARGE_INTEGER Reserved[3];
+        LARGE_INTEGER CreateTime;
+        LARGE_INTEGER UserTime;
+        LARGE_INTEGER KernelTime;
+        struct { USHORT len; USHORT max; PWSTR buf; } image;
+        LONG BasePriority;
+        HANDLE UniqueProcessId;
+        HANDLE InheritedFromUniqueProcessId;
+    } bof_spi_name;
+    ULONG size = 1 << 20, need = 0;
+    BYTE *buf;
+    NTSTATUS st;
+    int guard, ok = -1;
+
+    if (!out || outsz <= 0) return -1;
+    out[0] = 0;
+
+    for (guard = 0; guard < 8; guard++) {
+        buf = (BYTE *)KERNEL32$VirtualAlloc(NULL, size,
+                    MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
+        if (!buf) return -1;
+        need = 0;
+        st = NTDLL$NtQuerySystemInformation(5, buf, size, &need);
+        if (st == (NTSTATUS)0xC0000004L) {
+            KERNEL32$VirtualFree(buf, 0, MEM_RELEASE);
+            size = need ? need + 0x10000 : size * 2;
+            if (size > (64u << 20)) return -1;
+            continue;
+        }
+        if (st >= 0) {
+            bof_spi_name *p = (bof_spi_name *)buf;
+            for (;;) {
+                if ((DWORD)(ULONG_PTR)p->UniqueProcessId == pid) {
+                    if (p->image.buf && p->image.len) {
+                        int chars = p->image.len / 2, i;
+                        wchar_t w[260];
+                        if (chars > 259) chars = 259;
+                        for (i = 0; i < chars; i++) w[i] = p->image.buf[i];
+                        w[chars] = 0;
+                        bof_w2a(w, out, outsz);
+                        ok = 0;
+                    }
+                    break;
+                }
+                if (!p->NextEntryOffset) break;
+                p = (bof_spi_name *)((BYTE *)p + p->NextEntryOffset);
+            }
+        }
+        KERNEL32$VirtualFree(buf, 0, MEM_RELEASE);
+        return ok;
+    }
+    return -1;
+}
+
 #include "errhelp.h"
 
 #endif /* ADAPTIX_HELPERS_H */

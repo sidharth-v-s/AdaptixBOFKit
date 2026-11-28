@@ -15,6 +15,7 @@ CFLAGS  ?= -Iinclude -Os -w -DBOF -D_WIN32_WINNT=0x0601 \
 
 SRC     := $(wildcard src/*.c)
 OBJ     := $(patsubst src/%.c,_bin/%.x64.o,$(SRC))
+DEPS    := $(wildcard include/*.h)
 
 .PHONY: all clean list
 
@@ -23,13 +24,17 @@ all: $(OBJ)
 _bin:
 	@mkdir -p _bin
 
-_bin/%.x64.o: src/%.c include/beacon.h include/bofdefs.h include/helpers.h include/ldaphelpers.h | _bin
+_bin/%.x64.o: src/%.c $(DEPS) | _bin
 	@printf '  [cc] %-28s\n' '$*.c'
 	@$(CC) $(CFLAGS) -c $< -o $@
 	@$(STRIP) --strip-unneeded $@ 2>/dev/null || true
 
 list:
 	@printf '%s\n' $(notdir $(basename $(SRC)))
+
+clean:
+	@rm -rf _bin
+ $(SRC)))
 
 clean:
 	@rm -rf _bin
