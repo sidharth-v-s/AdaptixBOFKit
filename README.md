@@ -12,10 +12,9 @@ The BOFs are original, CRT-free C implementations that use Adaptix's
 supported by Adaptix. They are compiled to position-independent x64 COFF
 objects and registered through an AxScript extension.
 
-Coverage is tracked in [`COVERAGE.md`](COVERAGE.md): 163 native, 41 partially
-native, 81 upstream-only (heavy projects such as nanodump, Kerbeus, DCSync,
-ADCS, CLR hosting, SQL-BOF and BYOVD). The extra capabilities added after the
-first release are native and are listed in its appendix.
+Coverage against the `bofs.md` catalog is 163 native, 41 partially native and
+81 upstream-only (heavy projects such as nanodump, Kerbeus, DCSync, ADCS, CLR
+hosting, SQL-BOF and BYOVD).
 
 ---
 
@@ -24,7 +23,6 @@ first release are native and are listed in its appendix.
 ```
 AdaptixBOFKit/
 ├── AdaptixBOFKit.axs        # AxScript extension (command registration)
-├── COVERAGE.md              # coverage map -> native command or upstream
 ├── Makefile                 # x64 COFF build
 ├── build.sh                 # convenience wrapper
 ├── include/
@@ -444,8 +442,7 @@ Extension-Kit.
 
 ## Coverage
 
-[`COVERAGE.md`](COVERAGE.md) contains a row-by-row coverage map for all **285**
-rows. The short version:
+The kit covers all **285** `bofs.md` catalog rows. The short version:
 
 - **Native (163 rows):** recon, networking, account/AD enumeration, LDAP,
   registry, services, scheduled tasks, VSS, ADCS, WFP, handle introspection,
@@ -457,13 +454,13 @@ rows. The short version:
   print monitors, WOW64 patching, handle stripping, process ACLs, TGT
   delegation, Chrome v20 app-bound decryption, service-path auditing,
   token/pipe impersonation, BITS/netsh/AppInit persistence and syscall stubs.
-- **Partially native (39 rows):** `Kerberoast`, `DllEnvHijacking`, `EnumWSC`,
+- **Partially native (41 rows):** `Kerberoast`, `DllEnvHijacking`, `EnumWSC`,
   `EnumSecProducts`, `SafeHarbor`, `SilenceSysmon`, `GeoLocation_BOF`,
   `ExecuteCrossSession`, `TrustMeBOF`, WinRM, GPO secret decryption
   fallbacks, browser credential/history readers, keylogging, LDAP/OSEP
   suites, DCSync rights, LSA secrets, DPAPI masterkeys, UAC/SpoolSS
   coercion, jump-list targets and handle stripping.
-- **Upstream (83 rows):** LSASS dumping suites (nanodump, PPLDump, WerDump,
+- **Upstream (81 rows):** LSASS dumping suites (nanodump, PPLDump, WerDump,
   GhostKatz), Kerberos/Rubeus ports, DCSync replication, ADCS
   request/exploit chains, CLR hosting, PoolParty and other injection
   families, SQL-BOF, BYOVD, clipboard-history thieves and similar multi-file
@@ -473,8 +470,7 @@ The 246 objects / 278 commands include 71 additional native BOFs that do not
 map to a `bofs.md` row (patch inventory, pipe DACLs, environment/token hunting,
 ICMP/RPC/DFS/port sweeps, pass-the-ticket, credential prompts, PPL reporting,
 ntdll patching, named-pipe execution, heap/address-space inspection, kernel and
-ETW surface mapping, AD ACL/GPO audits and forensic artifact parsing); see the
-appendix in `COVERAGE.md`.
+ETW surface mapping, AD ACL/GPO audits and forensic artifact parsing).
 
 For the upstream rows use the **official Adaptix Extension-Kit**, which already
 packages and maintains them for Adaptix:
@@ -598,6 +594,15 @@ cmd_hello.setPreHook(function (id, cmdline, parsed_json, ...parsed_lines) {
   profile's `protected` flag.
 - `bof-download` buffers the whole file in the agent process (max 128 MB).
 - Always build from source and review before running on a target.
+
+---
+
+## License
+
+MIT for the code in this repository. The Adaptix name and BOF API belong to
+the Adaptix Framework project. The optional official Extension-Kit is GPLv3
+and remains under its own license.
+om source and review before running on a target.
 
 ---
 
