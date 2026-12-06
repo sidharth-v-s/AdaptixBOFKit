@@ -2358,6 +2358,71 @@ cmd_heap_encrypt.setPreHook(function (id, cmdline, parsed_json) {
     ax.execute_alias(id, cmdline, `execute bof "${bof_path(id, "heap-encrypt")}" ${params}`, "BOF: heap-encrypt");
 });
 
+var cmd_wam_accounts = ax.create_command("bof-wam-accounts", "Enumerate Microsoft Web Account Manager (WAM) accounts for the current user", "bof-wam-accounts");
+cmd_wam_accounts.setPreHook(function (id, cmdline) {
+    ax.execute_alias(id, cmdline, `execute bof "${bof_path(id, "wam-accounts")}"`, "BOF: wam-accounts");
+});
+
+var cmd_ai_surface = ax.create_command("bof-ai-surface", "Report installed AI/Copilot components and key-store locations", "bof-ai-surface");
+cmd_ai_surface.setPreHook(function (id, cmdline) {
+    ax.execute_alias(id, cmdline, `execute bof "${bof_path(id, "ai-surface")}"`, "BOF: ai-surface");
+});
+
+var cmd_asr_status = ax.create_command("bof-asr-status", "Report Windows Defender ASR rule state from policy and local settings", "bof-asr-status all");
+cmd_asr_status.addArgString("mode", "all or configured (only show explicitly set rules)", "all");
+cmd_asr_status.setPreHook(function (id, cmdline, parsed_json) {
+    let params = ax.bof_pack("cstr", [parsed_json["mode"]]);
+    ax.execute_alias(id, cmdline, `execute bof "${bof_path(id, "asr-status")}" ${params}`, "BOF: asr-status");
+});
+
+var cmd_wevt_logon_enum = ax.create_command("bof-wevt-logon-enum", "Read recent 4624/4625/4672 Security logon events", "bof-wevt-logon-enum 25");
+cmd_wevt_logon_enum.addArgString("max", "Maximum events to show (default 25)", "");
+cmd_wevt_logon_enum.setPreHook(function (id, cmdline, parsed_json) {
+    let params = ax.bof_pack("cstr", [parsed_json["max"]]);
+    ax.execute_alias(id, cmdline, `execute bof "${bof_path(id, "wevt-logon-enum")}" ${params}`, "BOF: wevt-logon-enum");
+});
+
+var cmd_session_view = ax.create_command("bof-session-view", "Detailed Terminal Services sessions matched with LSA logon sessions", "bof-session-view");
+cmd_session_view.setPreHook(function (id, cmdline) {
+    ax.execute_alias(id, cmdline, `execute bof "${bof_path(id, "session-view")}"`, "BOF: session-view");
+});
+
+var cmd_com_probe = ax.create_command("bof-com-probe", "Check COM registration and activation for a CLSID or ProgID", "bof-com-probe WScript.Shell");
+cmd_com_probe.addArgString("clsid", true, "CLSID or ProgID to probe");
+cmd_com_probe.setPreHook(function (id, cmdline, parsed_json) {
+    let params = ax.bof_pack("cstr", [parsed_json["clsid"]]);
+    ax.execute_alias(id, cmdline, `execute bof "${bof_path(id, "com-probe")}" ${params}`, "BOF: com-probe");
+});
+
+var cmd_window_handles_enum = ax.create_command("bof-window-handles-enum", "Enumerate top-level/child window handles and clipboard owner", "bof-window-handles-enum 1234");
+cmd_window_handles_enum.addArgString("pid", "Filter by process ID (empty = all)", "");
+cmd_window_handles_enum.setPreHook(function (id, cmdline, parsed_json) {
+    let params = ax.bof_pack("cstr", [parsed_json["pid"]]);
+    ax.execute_alias(id, cmdline, `execute bof "${bof_path(id, "window-handles-enum")}" ${params}`, "BOF: window-handles-enum");
+});
+
+var cmd_ldapsearch_bofhound = ax.create_command("bof-ldapsearch-bofhound", "LDAP search formatted for BOFHound ingestion", "bof-ldapsearch-bofhound (objectClass=user) sAMAccountName,memberOf");
+cmd_ldapsearch_bofhound.addArgString("filter", true, "LDAP filter");
+cmd_ldapsearch_bofhound.addArgString("attrs", "Comma-separated attributes (empty = BOFHound defaults)", "");
+cmd_ldapsearch_bofhound.addArgString("base", "Search base (empty = defaultNamingContext)", "");
+cmd_ldapsearch_bofhound.addArgString("max", "Maximum results (default 250)", "");
+cmd_ldapsearch_bofhound.setPreHook(function (id, cmdline, parsed_json) {
+    let params = ax.bof_pack("cstr,cstr,cstr,cstr", [parsed_json["filter"], parsed_json["attrs"], parsed_json["base"], parsed_json["max"]]);
+    ax.execute_alias(id, cmdline, `execute bof "${bof_path(id, "ldapsearch-bofhound")}" ${params}`, "BOF: ldapsearch-bofhound");
+});
+
+var cmd_certstore_loot = ax.create_command("bof-certstore-loot", "Report private-key certificates with provider, container and exportability", "bof-certstore-loot all");
+cmd_certstore_loot.addArgString("which", "user, machine or all", "all");
+cmd_certstore_loot.setPreHook(function (id, cmdline, parsed_json) {
+    let params = ax.bof_pack("cstr", [parsed_json["which"]]);
+    ax.execute_alias(id, cmdline, `execute bof "${bof_path(id, "certstore-loot")}" ${params}`, "BOF: certstore-loot");
+});
+
+var cmd_wallpaper_enum = ax.create_command("bof-wallpaper-enum", "Enumerate per-monitor desktop wallpaper through IDesktopWallpaper", "bof-wallpaper-enum");
+cmd_wallpaper_enum.setPreHook(function (id, cmdline) {
+    ax.execute_alias(id, cmdline, `execute bof "${bof_path(id, "wallpaper-enum")}"`, "BOF: wallpaper-enum");
+});
+
 /* ------------------------------------------------------------------ */
 /* Registration                                                        */
 /* ------------------------------------------------------------------ */
@@ -2386,7 +2451,9 @@ var group_recon = ax.create_commands_group("AdaptixBOFKit-Recon", [
     cmd_installedapps, cmd_shadowstack_check,
     cmd_sccm_enum, cmd_wsus_check, cmd_netscaler_check, cmd_mdicheck,
     cmd_aadj_info, cmd_azuread_enum, cmd_mitm6_check, cmd_printercap,
-    cmd_bitlocker_status, cmd_drivermap, cmd_cfi_check, cmd_rop_gadget_scan
+    cmd_bitlocker_status, cmd_drivermap, cmd_cfi_check, cmd_rop_gadget_scan,
+    cmd_ai_surface, cmd_asr_status, cmd_wevt_logon_enum, cmd_session_view,
+    cmd_com_probe, cmd_window_handles_enum, cmd_wallpaper_enum
 ]);
 ax.register_commands_group(group_recon, ["beacon"], ["windows"], []);
 
@@ -2423,7 +2490,8 @@ var group_ad = ax.create_commands_group("AdaptixBOFKit-AD", [
     cmd_adminsdcheck, cmd_delegationcheck,
     cmd_exchangeversion, cmd_exchangeprivesc, cmd_spraycheck,
     cmd_foreignmembers, cmd_sidfiltercheck, cmd_laps2dump,
-    cmd_gpolinkcheck, cmd_gpoforcepush, cmd_gpoedit
+    cmd_gpolinkcheck, cmd_gpoforcepush, cmd_gpoedit,
+    cmd_ldapsearch_bofhound
 ]);
 ax.register_commands_group(group_ad, ["beacon"], ["windows"], []);
 
@@ -2435,7 +2503,8 @@ var group_creds = ax.create_commands_group("AdaptixBOFKit-Creds", [
     cmd_vaultdump, cmd_dpapiblobdec, cmd_chromecreds, cmd_recentfiles,
     cmd_sshagentkeys, cmd_lsasecrets, cmd_dpapimasterkey, cmd_vaultdump_full,
     cmd_chromecreds_abe, cmd_tgtdeleg, cmd_ptt, cmd_dpapi_chrome_v20,
-    cmd_credphish, cmd_clipboard_monitor, cmd_sam_ntload, cmd_tokenvault
+    cmd_credphish, cmd_clipboard_monitor, cmd_sam_ntload, cmd_tokenvault,
+    cmd_wam_accounts, cmd_certstore_loot
 ]);
 ax.register_commands_group(group_creds, ["beacon"], ["windows"], []);
 
