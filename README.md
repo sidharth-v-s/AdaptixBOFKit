@@ -1,7 +1,7 @@
 # AdaptixBOFKit
 
 A self-contained [AdaptixC2](https://github.com/Adaptix-Framework/AdaptixC2) extension
-that implements **297 Windows x64 BOFs** (**304 registered commands**) across
+that implements **309 Windows x64 BOFs** (**316 registered commands**) across
 the kill chain: situational awareness, network/AD enumeration,
 credential access, Kerberos key derivation and roasting, token manipulation,
 lateral movement, process injection, privilege escalation, defense evasion,
@@ -41,8 +41,10 @@ AdaptixBOFKit/
 │   ├── objhelp.h            # NT object-manager helpers
 │   ├── heaphelp.h           # heap walk/string-scan helpers
 │   ├── syshelp.h            # NtQuerySystemInformation helpers
-│   └── spoolss.h            # SpoolSS coercion helper
-├── src/                     # 297 BOF sources (one go() per file)
+│   ├── spoolss.h            # SpoolSS coercion helper
+│   ├── syscallhelp.h        # In-memory ntdll export/SSN/gadget helpers
+│   └── timerstate.h         # Shared timer-obf status record layout
+├── src/                     # 309 BOF sources (one go() per file)
 └── _bin/                    # generated: <name>.x64.o
 ```
 
@@ -92,7 +94,7 @@ The extension registers command groups:
 | `AdaptixBOFKit-Lateral` (10) | `bof-smbexec`, `bof-wmiexec`, `bof-dcomexec`, `bof-scshell`, `bof-winrm-exec`, `bof-smbexecas`, `bof-wmiexecas`, `bof-dcomexecas`, `bof-scshellas`, `bof-rdphijack` |
 | `AdaptixBOFKit-AD` (41) | `bof-netuser`, `bof-netlocalgroups`, `bof-netlocalgroupmembers`, `bof-domaingroups`, `bof-netgroupmembers`, `bof-passwordpolicy`, `bof-domaininfo`, `bof-ldapsearch`, `bof-addmachineaccount`, `bof-lapsdump`, `bof-adcs_enum`, `bof-ldapsecuritycheck`, `bof-kerberoast`, `bof-spnroast`, `bof-asreproast`, `bof-gpocheck`, `bof-trustdump`, `bof-dacledit`, `bof-shadowcred`, `bof-rbcd`, `bof-dnsdump`, `bof-groupmanagedpw`, `bof-dclist`, `bof-oumap`, `bof-aclsweep`, `bof-msadmcs`, `bof-serviceprincipalmap`, `bof-domainpolicycheck`, `bof-sidhist`, `bof-adminsdcheck`, `bof-delegationcheck`, `bof-exchangeversion`, `bof-exchangeprivesc`, `bof-spraycheck`, `bof-foreignmembers`, `bof-sidfiltercheck`, `bof-laps2dump`, `bof-gpolinkcheck`, `bof-gpoforcepush`, `bof-gpoedit`, `bof-ldapsearch-bofhound` |
 | `AdaptixBOFKit-Creds` (29) | `bof-credman`, `bof-wifi`, `bof-autologon`, `bof-procdump`, `bof-regsave`, `bof-dpapissystem`, `bof-certdump`, `bof-clipboard`, `bof-notethief`, `bof-klist`, `bof-kerbhash`, `bof-vaultdump`, `bof-dpapiblobdec`, `bof-chromecreds`, `bof-recentfiles`, `bof-sshagentkeys`, `bof-lsasecrets`, `bof-dpapimasterkey`, `bof-vaultdump-full`, `bof-chromecreds-abe`, `bof-tgtdeleg`, `bof-ptt`, `bof-dpapi-chrome-v20`, `bof-credphish`, `bof-clipboard-monitor`, `bof-sam-ntload`, `bof-tokenvault`, `bof-wam-accounts`, `bof-certstore-loot` |
-| `AdaptixBOFKit-Privesc-Evasion` (53) | `bof-tokenpriv`, `bof-uacstatus`, `bof-unhook`, `bof-etwpatch`, `bof-amsipatch`, `bof-amsi-hwbp`, `bof-hidefile`, `bof-cleareventlog`, `bof-add-exclusion`, `bof-enableefs`, `bof-blindeventlog`, `bof-enumexclusions`, `bof-delexclusion`, `bof-dllhijack`, `bof-maketoken`, `bof-stealtoken`, `bof-reverttoken`, `bof-listimpersonation`, `bof-getsystem-svc`, `bof-injectapc`, `bof-injectthread`, `bof-earlybird`, `bof-ghostwrite`, `bof-ppidspoof`, `bof-blockdlls`, `bof-acldeny`, `bof-timestomp`, `bof-schtaskshide`, `bof-threadhide`, `bof-uacbypass`, `bof-printspoofer`, `bof-patchwow64`, `bof-handlestrip`, `bof-aclprotect`, `bof-serviceperms`, `bof-unquotedpaths`, `bof-tokenimpersonate`, `bof-namedpipeimpersonate`, `bof-pplkill`, `bof-patchntdll`, `bof-evtxpatch`, `bof-privkit`, `bof-elevate-trusted`, `bof-stomp-pe`, `bof-parentless`, `bof-wdtoggle`, `bof-mplog-wipe`, `bof-usnjrnl-stomp`, `bof-ads-write`, `bof-ads-exec`, `bof-fiber-exec`, `bof-module-stomping`, `bof-heap-encrypt` |
+| `AdaptixBOFKit-Privesc-Evasion` (65) | `bof-tokenpriv`, `bof-uacstatus`, `bof-unhook`, `bof-etwpatch`, `bof-amsipatch`, `bof-amsi-hwbp`, `bof-hidefile`, `bof-cleareventlog`, `bof-add-exclusion`, `bof-enableefs`, `bof-blindeventlog`, `bof-enumexclusions`, `bof-delexclusion`, `bof-dllhijack`, `bof-maketoken`, `bof-stealtoken`, `bof-reverttoken`, `bof-listimpersonation`, `bof-getsystem-svc`, `bof-injectapc`, `bof-injectthread`, `bof-earlybird`, `bof-ghostwrite`, `bof-ppidspoof`, `bof-blockdlls`, `bof-acldeny`, `bof-timestomp`, `bof-schtaskshide`, `bof-threadhide`, `bof-uacbypass`, `bof-printspoofer`, `bof-patchwow64`, `bof-handlestrip`, `bof-aclprotect`, `bof-serviceperms`, `bof-unquotedpaths`, `bof-tokenimpersonate`, `bof-namedpipeimpersonate`, `bof-pplkill`, `bof-patchntdll`, `bof-evtxpatch`, `bof-privkit`, `bof-elevate-trusted`, `bof-stomp-pe`, `bof-parentless`, `bof-wdtoggle`, `bof-mplog-wipe`, `bof-usnjrnl-stomp`, `bof-ads-write`, `bof-ads-exec`, `bof-fiber-exec`, `bof-module-stomping`, `bof-heap-encrypt`, `bof-etwti-patch`, `bof-amsi-contextpatch`, `bof-dnsserver-log-disable`, `bof-syscall-resolve`, `bof-indirect-syscall-exec`, `bof-timer-obf`, `bof-sleepmask-check`, `bof-stack-spoof`, `bof-threadless-inject`, `bof-callback-inject`, `bof-cfg-bypass`, `bof-image-loadnotif-evade` |
 | `AdaptixBOFKit-Persistence` (27) | `bof-regquery`, `bof-regset`, `bof-regdelete`, `bof-runkey`, `bof-svc-create`, `bof-svc-delete`, `bof-sc-config`, `bof-sc-start`, `bof-sc-stop`, `bof-schtasksenum`, `bof-schtasksquery`, `bof-schtaskscreate`, `bof-schtasksdelete`, `bof-schtasksrun`, `bof-comhunter`, `bof-trustme`, `bof-addlocalcert`, `bof-addfirewallrule`, `bof-lnkgenerator`, `bof-wmisubscription`, `bof-ifeo`, `bof-ghost-task`, `bof-printmonitor`, `bof-bitsjob`, `bof-netshpersistence`, `bof-appinit`, `bof-startup-lnk` |
 | `AdaptixBOFKit-Post` (15) | `bof-inject`, `bof-hashfile`, `bof-download`, `bof-screenshot`, `bof-enumfiles`, `bof-executesession`, `bof-selfdelete`, `bof-prefetchdel`, `bof-clearmplog`, `bof-pebwalk`, `bof-pipeexec`, `bof-syscallstub`, `bof-filedel-secure`, `bof-certstore-drop`, `bof-rpcss-token` |
 
@@ -403,6 +405,18 @@ with those credentials.
 | `bof-patchntdll` | `bof-patchntdll NtCreateFile,NtOpenProcess` | Restore hooked syscall stubs from the on-disk ntdll |
 | `bof-evtxpatch` | `bof-evtxpatch 0 0x12345 I_UNDERSTAND` | Detection by default; guided single-byte `ret` patch in `wevtsvc.dll` |
 | `bof-stomp-pe` | `bof-stomp-pe payload.dll` | Zero a loaded module's DOS/PE header to defeat header-walking scanners |
+| `bof-etwti-patch` | `bof-etwti-patch` / `bof-etwti-patch status` | Stub `EtwEventWriteFull/Ex/String/Transfer` and `NtTraceEvent` with `xor eax,eax; ret` |
+| `bof-amsi-contextpatch` | `bof-amsi-contextpatch` / `bof-amsi-contextpatch scan` | Heap-walk AMSI contexts and clear the `AMSI` signature; no code bytes modified |
+| `bof-dnsserver-log-disable` | `bof-dnsserver-log-disable` / `bof-dnsserver-log-disable status` | Set DNS Server `LogLevel=0` and disable `Microsoft-Windows-DNSServer*` event channels (restart required) |
+| `bof-syscall-resolve` | `bof-syscall-resolve NtOpenProcess,NtCreateThreadEx` | Resolve SSNs from the in-memory ntdll export table with Halo/Tartarus neighbor fallback and find `syscall;ret` |
+| `bof-indirect-syscall-exec` | `bof-indirect-syscall-exec 1234 C:\temp\payload.bin` | Remote injection through indirect syscall thunks; RW->RX, no `CreateRemoteThread` |
+| `bof-timer-obf` | `bof-timer-obf C:\temp\payload.bin 5 0` | Mask/restore only the staged payload buffer via timer-queue callbacks; not live Beacon memory |
+| `bof-sleepmask-check` | `bof-sleepmask-check` | Timer-queue API/self-test readiness and last `timer-obf` record |
+| `bof-stack-spoof` | `bof-stack-spoof 1234 C:\temp\payload.bin` | Synthetic `BaseThreadInitThunk`/`RtlUserThreadStart` frames + `jmp [rbx]` gadget; refuses CET shadow stack |
+| `bof-threadless-inject` | `bof-threadless-inject 1234 C:\temp\payload.bin kernel32.dll CreateFileW` | Patch a remote export prologue with a 14-byte absolute jump; runs on next export call, one-way |
+| `bof-callback-inject` | `bof-callback-inject C:\temp\payload.bin timer` | Execute shellcode as a timer (`timer`) or `EnumWindows` callback; respects CFG/ACG limits |
+| `bof-cfg-bypass` | `bof-cfg-bypass 0x1f0000` | Inspect CFG/XFG/ACG and mark one aligned executable slot valid with `SetProcessValidCallTargets` |
+| `bof-image-loadnotif-evade` | `bof-image-loadnotif-evade` / `bof-image-loadnotif-evade status` | Walk `LdrRegisterDllNotification` entries; evade removes all callbacks, status removes only the probe |
 
 ### Registry / persistence
 
@@ -485,7 +499,7 @@ The kit covers all **285** `bofs.md` catalog rows. The short version:
   families, SQL-BOF, BYOVD, clipboard-history thieves and similar multi-file
   projects.
 
-The 297 objects / 304 commands include 122 additional native BOFs that do not
+The 309 objects / 316 commands include 134 additional native BOFs that do not
 map to a `bofs.md` row (patch inventory, pipe DACLs, environment/token hunting,
 ICMP/RPC/DFS/port sweeps, pass-the-ticket, credential prompts, PPL reporting,
 ntdll patching, named-pipe execution, heap/address-space inspection, kernel and
@@ -577,12 +591,35 @@ cmd_hello.setPreHook(function (id, cmdline, parsed_json, ...parsed_lines) {
 - BOFs run synchronously in the Beacon process. Long loops and blocking
   network calls delay every other task. `bof-portscan` uses a 500 ms per-port
   timeout; scan small ranges or expect delays.
-- `bof-unhook`, `bof-etwpatch`, `bof-amsipatch`, `bof-amsi-hwbp`, `bof-cleareventlog`, `bof-add-exclusion`,
+- `bof-unhook`, `bof-etwpatch`, `bof-etwti-patch`, `bof-amsipatch`, `bof-amsi-hwbp`,
+  `bof-amsi-contextpatch`, `bof-cleareventlog`, `bof-add-exclusion`,
   `bof-blindeventlog`, `bof-svc-create`, `bof-procdump`, `bof-regsave`, `bof-dpapissystem`,
   `bof-inject`, `bof-killprocess` and `bof-executesession` are noisy/high-impact. Test in
   a lab. `bof-amsi-hwbp` is per-thread: it arms threads existing at invocation
   time and leaves a persistent VEH (and executable stub page) in the agent
   process until `bof-amsi-hwbp off` is run; new threads need another run.
+- `bof-etwti-patch` and `bof-amsi-contextpatch` alter the live agent process
+  for its remaining lifetime (ETW-TI entry points stay stubbed; heap AMSI
+  contexts stay disabled). `bof-dnsserver-log-disable` edits HKLM and requires
+  a DNS Server service restart to take effect.
+- `bof-indirect-syscall-exec`, `bof-stack-spoof`, `bof-threadless-inject` and
+  `bof-callback-inject` inject or execute raw shellcode. `bof-stack-spoof`
+  refuses when CET user shadow stack is enabled. `bof-threadless-inject` is a
+  one-way export-prologue overwrite until process exit. `bof-callback-inject`
+  requires a CFG-valid target (or fails) and cannot create RX memory under ACG;
+  payload memory is intentionally left resident. `bof-timer-obf` masks only its
+  own staged buffer, not live Beacon memory, and `bof-sleepmask-check` only
+  probes timer readiness and reports the last run.
+- `bof-image-loadnotif-evade` removes third-party DLL load-notification
+  callbacks in the current process and does not restore them; list mutation is
+  not synchronized with concurrent loader activity. Test in a disposable lab
+  process. `bof-cfg-bypass` marks one existing executable 16-byte slot valid
+  and does not change page protections.
+- Overlapping requests intentionally skipped: `ntdll-unhook-disk` (`bof-unhook`
+  restores ntdll executable sections from disk), `pe-headerwipe`
+  (`bof-stomp-pe` zeroes loaded PE headers) and `module-overload`
+  (`bof-module-stomping` already loads a module, overwrites mapped code and
+  executes it).
 - `bof-trustme`, `bof-comhunter`, `bof-addlocalcert`, `bof-schtaskscreate`, `bof-addfirewallrule`
   and `bof-lnkgenerator` change system or user state. Record the exact values
   (GUID, task name, rule name, shortcut path) and clean up afterwards.
@@ -606,24 +643,6 @@ cmd_hello.setPreHook(function (id, cmdline, parsed_json, ...parsed_lines) {
   its trailing `skip` and `max` arguments page or widen the listing.
 - `bof-procdump` on LSASS needs an elevated/SYSTEM context and produces a large
   file; `MiniDumpWithFullMemory` is intentionally used.
-- `bof-regsave` and `bof-dpapissystem` require administrator/SYSTEM; failures are
-  reported by NTSTATUS/Win32 code.
-- `bof-ldapsearch`, `bof-addmachineaccount`, `bof-lapsdump`, `bof-klist` and `bof-kerbhash` run
-  with the current token; `bof-kerbhash` prints derived keys, treat output as a
-  secret.
-- `bof-wifi` plaintext key recovery depends on OS version, privileges and the
-  profile's `protected` flag.
-- `bof-download` buffers the whole file in the agent process (max 128 MB).
-- Always build from source and review before running on a target.
-
----
-
-## License
-
-MIT for the code in this repository. The Adaptix name and BOF API belong to
-the Adaptix Framework project. The optional official Extension-Kit is GPLv3
-and remains under its own license.
- file; `MiniDumpWithFullMemory` is intentionally used.
 - `bof-regsave` and `bof-dpapissystem` require administrator/SYSTEM; failures are
   reported by NTSTATUS/Win32 code.
 - `bof-ldapsearch`, `bof-addmachineaccount`, `bof-lapsdump`, `bof-klist` and `bof-kerbhash` run
